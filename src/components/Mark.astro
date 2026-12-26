@@ -1,0 +1,20 @@
+---
+// Fixed corner mark. Sits in the top-left on every viewport:
+// scrolls away on small screens, pinned on large ones. Same trick as jhey.dev.
+import { href } from "../lib/base";
+---
+
+<nav class="absolute top-0 left-0 z-30 p-3 lg:fixed" aria-label="Site">
+  <a
+    class="mark inline-grid size-8 place-items-center rounded-sm text-ink"
+    href={href("/")}
+    aria-label="Home"
+  >
+    <svg class="mark-glyph size-5" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M12 1c.7 5.8 5.2 10.3 11 11-5.8.7-10.3 5.2-11 11-.7-5.8-5.2-10.3-11-11 5.8-.7 10.3-5.2 11-11Z"
+      />
+    </svg>
+  </a>
+</nav>

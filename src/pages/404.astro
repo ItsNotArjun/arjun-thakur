@@ -1,0 +1,25 @@
+---
+import Base from "../layouts/Base.astro";
+import Mark from "../components/Mark.astro";
+import { href } from "../lib/base";
+---
+
+<Base title="Not found — Arjun Thakur" description="That page doesn't exist.">
+  <Mark />
+
+  <div class="mx-auto w-full max-w-[1400px] px-5 pt-20 pb-24 sm:px-8 sm:pt-24 lg:px-14">
+    <main class="w-full max-w-page">
+      <p class="font-mono text-meta uppercase text-muted">404</p>
+      <h1 class="mt-3 font-title text-display font-semibold text-ink">Nothing here</h1>
+      <p class="mt-6 max-w-[46ch] text-body">
+        This page doesn't exist, or it moved somewhere else. Head back to the
+        homepage and try again.
+      </p>
+      <p class="mt-8 font-mono text-meta uppercase">
+        <a class="text-muted transition-colors duration-200 hover:text-ink" href={href("/")}>
+          ← Home
+        </a>
+      </p>
+    </main>
+  </div>
+</Base>

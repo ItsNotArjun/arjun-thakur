@@ -1,0 +1,36 @@
+---
+export interface Post {
+  title: string;
+  date: string;
+  href?: string;
+}
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+---
+
+<ul class="index-list border-t border-rule">
+  {
+    posts.map((post) => {
+      const Tag = post.href ? "a" : "div";
+      return (
+        <li class="index-row">
+          <Tag
+            href={post.href}
+            class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 border-b border-rule py-3.5 no-underline"
+          >
+            <span class="text-wrap text-ink">
+              {post.title}
+            </span>
+            <time class="whitespace-nowrap font-mono text-meta uppercase text-muted">
+              {post.date}
+            </time>
+          </Tag>
+        </li>
+      );
+    })
+  }
+</ul>

@@ -1,0 +1,416 @@
+---
+/**
+ * Background toy: an ambient snake that chases the pointer behind the page text.
+ *
+ * - Idle by default. Clicking the head in the bottom-right corner starts it.
+ * - Chases the pointer, eats dots, grows; if it runs into its own trail, the
+ *   run ends and the canvas fades out. Best length lives in localStorage.
+ * - Purely cosmetic: canvas sits behind the content, ignores pointer events,
+ *   and never autostarts.
+ * - Hidden on touch devices and under prefers-reduced-motion.
+ */
+---
+
+<div class="snake-root" data-snake>
+  <canvas class="snake-canvas text-ink" aria-hidden="true"></canvas>
+
+  <div class="snake-ui">
+    <p class="snake-status" data-snake-status></p>
+    <button class="snake-head" type="button" aria-pressed="false" aria-label="Play snake">
+      <svg class="h-6 w-8" viewBox="0 0 32 24" fill="none" aria-hidden="true">
+        <!-- tail -->
+        <path
+          d="M15 12c-2.4 0-3.2 2.6-5.4 2.8-1.6 0.1-2.5-0.8-3.1-1.8"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-dasharray="0.01 4.5"
+        ></path>
+        <!-- head -->
+        <rect x="14.5" y="5.5" width="16" height="13" rx="6.5" fill="currentColor"></rect>
+        <!-- eyes -->
+        <circle cx="20" cy="9.2" r="1.3" fill="var(--bg)"></circle>
+        <circle cx="26" cy="9.2" r="1.3" fill="var(--bg)"></circle>
+        <!-- tongue -->
+        <path
+          class="snake-tongue"
+          d="M14.5 12H8.6m0 0-1.9-1.5M8.6 12l-1.9 1.5"
+          stroke="currentColor"
+          stroke-width="1.3"
+          stroke-linecap="round"
+        ></path>
+      </svg>
+    </button>
+    <span class="sr-only" role="status" data-snake-live></span>
+  </div>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-snake]");
+
+  if (root) {
+    const canvas = root.querySelector<HTMLCanvasElement>(".snake-canvas")!;
+    const button = root.querySelector<HTMLButtonElement>(".snake-head")!;
+    const statusEl = root.querySelector<HTMLElement>("[data-snake-status]")!;
+    const liveEl = root.querySelector<HTMLElement>("[data-snake-live]")!;
+    const ctx = canvas.getContext("2d");
+
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    const pointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    const SPACING = 12; // px between trail dots
+    const START_SEG = 7; // dots in the trail when starting
+    const MAX_SEG = 30;
+    const SPEED = 300; // px per second
+    const DOT = 5.1; // trail dot radius
+    const HEAD_R = 6.6; // head radius
+    const FOOD_R = 7.4; // food dot radius
+    const HIT_PAD = 24; // px of neck ignored for self-collision
+    const HIT = 11; // px head-to-trail distance that ends a run
+    const DIE_MS = 520;
+    const STORAGE_KEY = "snake-best";
+
+    type P = { x: number; y: number };
+    type State = "idle" | "running" | "dying";
+
+    let state: State = "idle";
+    let raf = 0;
+    let last = 0;
+    let dyingLeft = 0;
+    let fading = 1;
+    let seg = START_SEG;
+    let best = 0;
+    let head: P = { x: 0, y: 0 };
+    let pointer: P = { x: 0, y: 0 };
+    let hasPointer = false;
+    let path: P[] = [];
+    let food: P = { x: 0, y: 0 };
+    let w = 0;
+    let h = 0;
+    let ink = "#18181b";
+
+    try {
+      best = Math.max(0, Math.floor(Number(localStorage.getItem(STORAGE_KEY)) || 0));
+    } catch {
+      best = 0;
+    }
+
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+    const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y);
+    const supported = () => motionQuery.matches && pointerQuery.matches;
+
+    if (ctx) {
+      const c = ctx;
+
+      const readInk = () => {
+        ink = getComputedStyle(canvas).color || "#18181b";
+      };
+
+      const resize = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+
+      const setStatus = (text: string) => {
+        statusEl.textContent = text;
+      };
+
+      const spawnFood = () => {
+        const margin = 56;
+        food = {
+          x: margin + Math.random() * Math.max(1, w - margin * 2),
+          y: margin + Math.random() * Math.max(1, h - margin * 2),
+        };
+      };
+
+      const stop = (announce = false) => {
+        cancelAnimationFrame(raf);
+        state = "idle";
+        if (w && h) c.clearRect(0, 0, w, h);
+        button.setAttribute("aria-pressed", "false");
+        button.setAttribute("aria-label", "Play snake");
+        setStatus(best > 0 ? `best ${pad(best)}` : "");
+        if (announce) liveEl.textContent = `Snake ended. Length ${seg}.`;
+      };
+
+      const start = (event: MouseEvent) => {
+        if (!supported()) return;
+        resize();
+        readInk();
+        state = "running";
+        seg = START_SEG;
+        fading = 1;
+        const r = button.getBoundingClientRect();
+        head = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        path = [{ ...head }];
+        if (event.clientX || event.clientY) {
+          pointer = { x: event.clientX, y: event.clientY };
+          hasPointer = true;
+        }
+        if (!hasPointer) pointer = { ...head };
+        spawnFood();
+        button.setAttribute("aria-pressed", "true");
+        button.setAttribute("aria-label", "Stop snake");
+        setStatus(`len ${pad(seg)} · best ${pad(best)}`);
+        liveEl.textContent = "Snake started. Move the pointer to steer it.";
+        last = performance.now();
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(frame);
+      };
+
+      const die = () => {
+        state = "dying";
+        dyingLeft = DIE_MS;
+        if (seg > best) {
+          best = seg;
+          try {
+            localStorage.setItem(STORAGE_KEY, String(best));
+          } catch {
+            /* storage unavailable; best just stays in memory */
+          }
+        }
+        setStatus(`game over · len ${pad(seg)}`);
+        liveEl.textContent = `Game over. Length ${seg}. Best ${best}.`;
+      };
+
+      const trimPath = (maxLen: number) => {
+        let total = 0;
+        let i = 1;
+        for (; i < path.length; i++) {
+          total += dist(path[i - 1]!, path[i]!);
+          if (total > maxLen) break;
+        }
+        if (i < path.length) path.length = i;
+      };
+
+      const step = (dt: number) => {
+        const dx = pointer.x - head.x;
+        const dy = pointer.y - head.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 0.001) {
+          const s = Math.min(d, SPEED * dt);
+          head = { x: head.x + (dx / d) * s, y: head.y + (dy / d) * s };
+        }
+        head.x = clamp(head.x, 12, w - 12);
+        head.y = clamp(head.y, 12, h - 12);
+
+        const first = path[0];
+        if (!first || dist(first, head) > 0.75) path.unshift({ ...head });
+        trimPath(seg * SPACING);
+
+        if (dist(head, food) < HEAD_R + FOOD_R + 6) {
+          seg = Math.min(seg + 3, MAX_SEG);
+          setStatus(`len ${pad(seg)} · best ${pad(best)}`);
+          spawnFood();
+        }
+
+        let total = 0;
+        for (let i = 1; i < path.length; i++) {
+          total += dist(path[i - 1]!, path[i]!);
+          if (total < HIT_PAD) continue;
+          if (dist(path[i]!, head) < HIT) {
+            die();
+            break;
+          }
+        }
+      };
+
+      const draw = () => {
+        c.clearRect(0, 0, w, h);
+        if (state === "idle") return;
+
+        // food
+        c.save();
+        c.globalAlpha = 0.4 * fading;
+        c.fillStyle = ink;
+        c.beginPath();
+        c.arc(food.x, food.y, FOOD_R, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+
+        // trail: evenly spaced dots along the path history
+        c.save();
+        c.globalAlpha = 0.16 * fading;
+        c.strokeStyle = ink;
+        c.lineWidth = DOT * 2;
+        c.lineCap = "round";
+        c.lineJoin = "round";
+        c.setLineDash([0.01, SPACING]);
+        c.beginPath();
+        path.forEach((p, i) => (i === 0 ? c.moveTo(p.x, p.y) : c.lineTo(p.x, p.y)));
+        c.stroke();
+        c.restore();
+
+        // head
+        c.save();
+        c.globalAlpha = 0.55 * fading;
+        c.fillStyle = ink;
+        c.beginPath();
+        c.arc(head.x, head.y, HEAD_R, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      };
+
+      function frame(now: number) {
+        const dt = Math.min(48, now - last) / 1000;
+        last = now;
+
+        if (state === "running") {
+          step(dt);
+        } else if (state === "dying") {
+          dyingLeft -= dt * 1000;
+          fading = Math.max(0, dyingLeft / DIE_MS);
+          if (dyingLeft <= 0) {
+            stop(true);
+            return;
+          }
+        }
+
+        draw();
+        raf = requestAnimationFrame(frame);
+      }
+
+      button.addEventListener("click", (event) => {
+        if (state === "idle") start(event);
+        else stop(true);
+      });
+
+      document.addEventListener(
+        "pointermove",
+        (event) => {
+          pointer = { x: event.clientX, y: event.clientY };
+          hasPointer = true;
+        },
+        { passive: true },
+      );
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && state !== "idle") stop(true);
+      });
+
+      window.addEventListener("resize", () => {
+        if (state === "idle") return;
+        resize();
+        if (food.x > w - 24 || food.y > h - 24) spawnFood();
+      });
+
+      motionQuery.addEventListener("change", () => {
+        if (!motionQuery.matches) stop();
+      });
+      pointerQuery.addEventListener("change", () => {
+        if (!pointerQuery.matches) stop();
+      });
+      darkQuery.addEventListener("change", readInk);
+
+      document.addEventListener("visibilitychange", () => {
+        if (state === "idle") return;
+        cancelAnimationFrame(raf);
+        if (!document.hidden) {
+          last = performance.now();
+          raf = requestAnimationFrame(frame);
+        }
+      });
+    }
+  }
+</script>
+
+<style>
+  .snake-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .snake-ui {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+    pointer-events: none;
+  }
+
+  .snake-status {
+    min-height: 1.2em;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    line-height: 1.2;
+    letter-spacing: var(--text-micro--letter-spacing);
+    text-transform: uppercase;
+    color: var(--muted-ink);
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  .snake-head {
+    pointer-events: auto;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.375rem;
+    color: var(--ink);
+    opacity: 0.4;
+    cursor: pointer;
+    transition: opacity 0.2s ease-out;
+  }
+
+  .snake-head:hover,
+  .snake-head:focus-visible,
+  .snake-head[aria-pressed="true"] {
+    opacity: 1;
+  }
+
+  .snake-tongue {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .snake-root {
+      animation: snake-in 0.6s ease-out 0.5s backwards;
+    }
+
+    .snake-tongue {
+      animation: snake-tongue 6s steps(1) infinite;
+    }
+  }
+
+  @keyframes snake-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes snake-tongue {
+    0%,
+    93% {
+      opacity: 0;
+    }
+    94%,
+    97% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* No snake on touch devices or when the visitor prefers reduced motion. */
+  @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+    .snake-root {
+      display: none;
+    }
+  }
+</style>

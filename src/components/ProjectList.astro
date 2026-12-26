@@ -1,0 +1,56 @@
+---
+export type ProjectStatus = "wip" | "shipped" | "archived";
+
+export interface Project {
+  name: string;
+  blurb: string;
+  status: ProjectStatus;
+  year: string;
+  /** Leave undefined while there is nothing to link to. */
+  href?: string;
+}
+
+interface Props {
+  projects: Project[];
+}
+
+const { projects } = Astro.props;
+
+const statusStyles: Record<ProjectStatus, string> = {
+  wip: "text-ink",
+  shipped: "text-body",
+  archived: "text-muted",
+};
+---
+
+<ul class="index-list border-t border-rule">
+  {
+    projects.map((project) => {
+      const Tag = project.href ? "a" : "div";
+      return (
+        <li class="index-row">
+          <Tag
+            href={project.href}
+            class:list={["block py-4", project.href && "no-underline"]}
+          >
+            <div class="flex items-baseline justify-between gap-x-4">
+              <h3 class="font-title text-lg font-medium tracking-tight text-ink">
+                {project.name}
+              </h3>
+              <span class="flex shrink-0 items-baseline gap-3 font-mono text-micro uppercase">
+                <span class:list={["flex items-center gap-1.5", statusStyles[project.status]]}>
+                  <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                  {project.status}
+                </span>
+                <span class="text-muted">{project.year}</span>
+              </span>
+            </div>
+            <p class="mt-1 max-w-[60ch] text-sm leading-relaxed text-muted">
+              {project.blurb}
+            </p>
+          </Tag>
+        </li>
+      );
+    })
+  }
+</ul>

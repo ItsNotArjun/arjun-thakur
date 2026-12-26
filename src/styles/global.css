@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+/* --------------------------------------------------------------------------
+   Design tokens
+   Style reference: jhey.dev — monochrome, light-dark() only. No accent color:
+   selection, focus rings and link highlights stay on browser defaults.
+   -------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#fdfdfc, #09090b);
+  --ink: light-dark(#18181b, #f4f4f5);
+  --body-ink: light-dark(
+    color-mix(in oklab, #18181b 80%, #fdfdfc),
+    color-mix(in oklab, #f4f4f5 72%, #09090b)
+  );
+  --muted-ink: light-dark(#71717a, #a1a1aa);
+  --rule-ink: light-dark(
+    color-mix(in oklab, #18181b 12%, transparent),
+    color-mix(in oklab, #f4f4f5 14%, transparent)
+  );
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-body: var(--body-ink);
+  --color-muted: var(--muted-ink);
+  --color-rule: var(--rule-ink);
+}
+
+@theme {
+  --font-title: "Inter Tight Variable", var(--font-sans);
+  --font-sans:
+    ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+
+  /* small type used for labels, dates, tags */
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.2;
+  --text-meta--letter-spacing: 0.06em;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.2;
+  --text-micro--letter-spacing: 0.08em;
+
+  /* display type for the handle */
+  --text-display: clamp(3.5rem, 1.5rem + 9vw, 5rem);
+  --text-display--line-height: 0.95;
+  --text-display--letter-spacing: -0.03em;
+
+  /* page column */
+  --container-page: 38rem;
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--body-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  /* Selection and focus rings are left to the browser defaults. */
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Index lists (projects + blogs)
+   Hovering the list dims the rows; the hovered row stays at full strength.
+   -------------------------------------------------------------------------- */
+
+@layer components {
+  .index-row {
+    transition: opacity 0.25s ease-out;
+  }
+
+  .index-list:hover > .index-row {
+    opacity: 0.5;
+  }
+
+  .index-list:hover > .index-row:hover,
+  .index-list:hover > .index-row:focus-within {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .index-row {
+      transition: none;
+    }
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Motion
+   Everything is opt-in and switched off under reduced motion.
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    animation: reveal 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+    animation-delay: calc(var(--reveal-delay, 0) * 90ms);
+  }
+
+  .mark-glyph {
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+
+  .mark:hover .mark-glyph,
+  .mark:focus-visible .mark-glyph {
+    transform: rotate(90deg);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.65rem);
+  }
+}

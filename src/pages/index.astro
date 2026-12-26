@@ -1,0 +1,107 @@
+---
+import Base from "../layouts/Base.astro";
+import Mark from "../components/Mark.astro";
+import SectionLabel from "../components/SectionLabel.astro";
+import ProjectList, { type Project } from "../components/ProjectList.astro";
+import BlogList, { type Post } from "../components/BlogList.astro";
+import Footer from "../components/Footer.astro";
+import Snake from "../components/Snake.astro";
+
+/* ---------------------------------------------------------------------------
+   TODO(content): everything below is look-dev placeholder copy.
+   Replace with real content as it exists; layout does not need to change.
+   --------------------------------------------------------------------------- */
+
+const handle = "@arjun";
+const tagline = ["Engineer", "Builder", "Tinkerer"];
+
+// Long bio is a work in progress and intentionally left out for now.
+const bio =
+  "Short bio goes here: a sentence or two about what I do and what I'm building. The longer version is still being written.";
+
+const projects: Project[] = [
+  {
+    name: "Project one",
+    blurb: "One-line description of what it is and why it is interesting.",
+    status: "wip",
+    year: "2026",
+  },
+  {
+    name: "Project two",
+    blurb: "Another placeholder blurb, kept short enough to scan in one pass.",
+    status: "shipped",
+    year: "2025",
+  },
+  {
+    name: "Project three",
+    blurb: "Something older that still lives on the internet somewhere.",
+    status: "archived",
+    year: "2024",
+  },
+];
+
+const posts: Post[] = [
+  { title: "Post title goes here", date: "Dec 2026" },
+  { title: "Post title goes here", date: "Nov 2026" },
+  { title: "Post title goes here", date: "Oct 2026" },
+];
+
+const count = (n: number) => String(n).padStart(2, "0");
+---
+
+<Base
+  title="Arjun Thakur"
+  description="Arjun Thakur's homepage — current projects, writing, and what he's up to."
+>
+  <Mark />
+  <Snake />
+
+  {/* Left-aligned column inside a capped container; `relative z-10` keeps the
+      content above the snake canvas (which is fixed at z-index 0). */}
+  <div class="relative z-10 mx-auto w-full max-w-[1400px] px-5 pt-20 pb-24 sm:px-8 sm:pt-24 lg:px-14">
+    <main class="w-full max-w-page">
+      <header class="mb-16">
+        <h1 class="reveal font-title text-display font-semibold text-ink">{handle}</h1>
+        <ul
+          class="reveal mt-5 flex flex-wrap items-center gap-x-3 font-mono text-meta uppercase text-muted"
+          style="--reveal-delay: 1"
+        >
+          {
+            tagline.map((item, i) => (
+              <li class="flex items-center gap-3">
+                {i > 0 && (
+                  <span aria-hidden="true" class="text-muted">
+                    ·
+                  </span>
+                )}
+                {item}
+              </li>
+            ))
+          }
+        </ul>
+      </header>
+
+      <section class="reveal bio-section" aria-label="Biography" style="--reveal-delay: 2">
+        <p class="max-w-[62ch] text-body">{bio}</p>
+      </section>
+
+      <section class="reveal mt-14" aria-labelledby="projects-heading" style="--reveal-delay: 3">
+        <SectionLabel
+          id="projects-heading"
+          label="Current projects"
+          count={count(projects.length)}
+        />
+        <ProjectList projects={projects} />
+      </section>
+
+      <section class="reveal mt-14" aria-labelledby="blogs-heading" style="--reveal-delay: 4">
+        <SectionLabel id="blogs-heading" label="Blogs" count={count(posts.length)} />
+        <BlogList posts={posts} />
+      </section>
+
+      <div class="reveal" style="--reveal-delay: 5">
+        <Footer />
+      </div>
+    </main>
+  </div>
+</Base>

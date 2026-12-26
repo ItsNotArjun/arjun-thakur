@@ -1,0 +1,81 @@
+# arjun-thakur
+
+Personal homepage: bio, current projects, and writing. Static site built with
+Astro + Tailwind CSS, deployed to GitHub Pages.
+
+Live at <https://itsnotarjun.github.io/arjun-thakur/>.
+
+## Commands
+
+| Command           | What it does                           |
+| ----------------- | -------------------------------------- |
+| `npm install`     | Install dependencies                   |
+| `npm run dev`     | Local dev server at `localhost:4321`   |
+| `npm run build`   | Production build into `dist/`          |
+| `npm run preview` | Serve the built site locally           |
+| `npm run check`   | Type-check `.astro` files              |
+
+## Where things are
+
+```
+src/
+  layouts/Base.astro            <head>, meta tags, fonts, global CSS
+  components/
+    Mark.astro                  fixed top-left mark
+    SectionLabel.astro          mono uppercase section heading
+    ProjectList.astro           "Current projects" rows
+    BlogList.astro              "Blogs" rows
+    Footer.astro                colophon
+    Snake.astro                 bottom-right toy: pointer-chasing snake behind the text
+  pages/
+    index.astro                 the homepage — all placeholder content lives here
+    404.astro                   not-found page
+  styles/global.css             design tokens (tokens, type scale, hover motion)
+public/
+  favicon.svg
+```
+
+## Placeholder content
+
+The first rendition is layout-only. The copy, projects, tags and posts in
+`src/pages/index.astro` are placeholders marked `TODO(content)` and are meant
+to be replaced as real content exists. Layout does not need to change to swap
+them.
+
+Real content will move to `src/content/` (Astro content collections) later,
+so that adding a project or a post is a matter of dropping in a file.
+
+## Design notes
+
+- Style follows jhey.dev: monochrome `light-dark()` tokens, no accent color
+  (selection, focus rings and highlights stay on browser defaults),
+  mono uppercase labels, a fixed corner mark, small reveal on load.
+- Layout follows leerob.com / jhey.dev: content column capped at 600px and
+  left-aligned inside a 1400px container; bio, projects list and blog rows.
+  No portrait panel for now.
+- Everything animates only inside `prefers-reduced-motion: no-preference`.
+- Light and dark follow the OS (`color-scheme: light dark`); no toggle.
+
+## Background snake
+
+A cosmetic toy in `Snake.astro`. The small head in the bottom-right corner
+starts a snake that chases the pointer behind the page text. It eats dots to
+grow and ends when it runs into its own trail; best length is kept in
+`localStorage` under `snake-best`. Esc or a second click stops it. The canvas
+sits at `z-index: 0` (the page content is `relative z-10`) and ignores pointer
+events, so links and selection are unaffected.
+
+It never autostarts, is hidden on touch devices, and is hidden entirely under
+`prefers-reduced-motion: reduce`.
+
+## Deploying (GitHub Pages)
+
+1. Create the repo `ItsNotArjun/arjun-thakur` and push this project to `main`.
+2. Repo → Settings → Pages → **Source: GitHub Actions**.
+3. Every push to `main` runs `.github/workflows/deploy.yml`
+   (`withastro/action` + `actions/deploy-pages`).
+
+The site is served from a subpath (`/arjun-thakur/`), so `site` and `base` in
+`astro.config.mjs` must stay in sync. Moving to a user site
+(`ItsNotArjun.github.io`) or a custom domain means updating those two values
+and adding `public/CNAME`.

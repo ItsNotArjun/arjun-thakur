@@ -1,0 +1,21 @@
+---
+// Tiny mono uppercase heading — the main "jhey" typographic tell.
+interface Props {
+  id: string;
+  label: string;
+  count?: string;
+}
+
+const { id, label, count } = Astro.props;
+---
+
+<div class="mb-2 flex items-baseline justify-between gap-4">
+  <h2 id={id} class="font-mono text-meta uppercase text-muted">{label}</h2>
+  {
+    count && (
+      <span class="font-mono text-meta uppercase text-muted" aria-hidden="true">
+        {count}
+      </span>
+    )
+  }
+</div>
