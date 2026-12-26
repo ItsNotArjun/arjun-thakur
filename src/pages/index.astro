@@ -13,7 +13,11 @@ import Snake from "../components/Snake.astro";
    --------------------------------------------------------------------------- */
 
 const handle = "@arjun";
-const tagline = ["Engineer", "Builder", "Tinkerer"];
+
+const socials = [
+  { label: "GitHub", href: "https://github.com/ItsNotArjun" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/arjun-thakur-791387257" },
+];
 
 // Short bio. The long bio is a work in progress and intentionally left out.
 const bio =
@@ -67,14 +71,21 @@ const count = (n: number) => String(n).padStart(2, "0");
           style="--reveal-delay: 1"
         >
           {
-            tagline.map((item, i) => (
+            socials.map((social, i) => (
               <li class="flex items-center gap-3">
                 {i > 0 && (
                   <span aria-hidden="true" class="text-muted">
                     ·
                   </span>
                 )}
-                {item}
+                <a
+                  class="text-muted transition-colors duration-200 hover:text-ink"
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {social.label}
+                </a>
               </li>
             ))
           }
