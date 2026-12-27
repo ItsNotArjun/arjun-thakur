@@ -47,9 +47,9 @@ const first = handles[0] ?? "@arjun";
     const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     // Intro is one continuous swipe (not stepped), kept under 1s in total.
-    const INTRO_MS = 800;
+    const INTRO_MS = 1500;
     const INTRO_EASE = "cubic-bezier(0.25, 0.35, 0.25, 1)";
-    const CLICK_MS = 240;
+    const CLICK_MS = 375;
     const CLICK_EASE = "cubic-bezier(0.3, 0.7, 0.2, 1)";
 
     let index = 0; // visual index, 0..N (N === duplicate of first)
