@@ -19,7 +19,7 @@
   data-theme-toggle
 >
   <svg
-    class="mark-glyph icon-sun size-5"
+    class="mark-glyph theme-light size-5"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -32,7 +32,7 @@
       d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"
     ></path>
   </svg>
-  <svg class="mark-glyph icon-moon size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+  <svg class="mark-glyph theme-dark size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M20.5 14.6A8.7 8.7 0 0 1 9.4 3.5a8.7 8.7 0 1 0 11.1 11.1Z"></path>
   </svg>
 </button>
@@ -70,31 +70,5 @@
   }
 </script>
 
-<style>
-  .icon-moon {
-    display: none;
-  }
-
-  /* OS preference decides only while no explicit choice is stored. */
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme]) .icon-sun {
-      display: none;
-    }
-    :root:not([data-theme]) .icon-moon {
-      display: block;
-    }
-  }
-
-  :root[data-theme="dark"] .icon-sun {
-    display: none;
-  }
-  :root[data-theme="dark"] .icon-moon {
-    display: block;
-  }
-  :root[data-theme="light"] .icon-sun {
-    display: block;
-  }
-  :root[data-theme="light"] .icon-moon {
-    display: none;
-  }
-</style>
+{/* Icon visibility is handled by the shared .theme-light / .theme-dark rules
+    in global.css (sun = theme-light, moon = theme-dark). */}

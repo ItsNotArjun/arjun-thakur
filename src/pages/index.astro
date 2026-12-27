@@ -59,7 +59,7 @@ const count = (n: number) => String(n).padStart(2, "0");
 
 <Base
   title="Arjun Thakur"
-  description="Arjun Thakur's homepage — current projects, writing, and what he's up to."
+  description="My homepage — current projects, writing, and what I'm up to."
 >
   <ThemeToggle />
   <Snake />
@@ -130,13 +130,25 @@ const count = (n: number) => String(n).padStart(2, "0");
         style="--reveal-delay: 2"
         data-image-panel
       >
+        {/* One image per theme; .theme-light / .theme-dark pick by the same
+            effective theme as the toggle (OS unless overridden). */}
         <img
-          src={href("/dots.webp")}
+          src={href("/dots-light.webp")}
+          alt="Green, blue and purple halftone dots on a light background"
+          width="736"
+          height="1472"
+          loading="lazy"
+          decoding="async"
+          class="theme-light size-full object-cover"
+        />
+        <img
+          src={href("/dots-dark.webp")}
           alt="Red and orange halftone dots on a dark background"
           width="736"
           height="1472"
+          loading="lazy"
           decoding="async"
-          class="size-full object-cover"
+          class="theme-dark size-full object-cover"
         />
       </aside>
     </div>

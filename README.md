@@ -34,7 +34,8 @@ src/
   styles/global.css             design tokens (tokens, type scale, hover motion)
 public/
   favicon.svg
-  dots.webp                   right-hand panel image (736x1472)
+  dots-light.webp             right-hand panel image, light theme (736x1472)
+  dots-dark.webp              right-hand panel image, dark theme (736x1472)
 ```
 
 ## Placeholder content
@@ -54,9 +55,10 @@ so that adding a project or a post is a matter of dropping in a file.
   mono uppercase labels, a fixed top-left theme toggle, small reveal on load.
 - Layout follows leerob.com / jhey.dev: content column capped at 600px and
   left-aligned inside a 1400px container, with a sticky image panel on the
-  right from `lg` (1024px) up (`public/dots.webp`, `object-cover`, top offset
-  1.5rem, height `calc(100svh - 3rem)`); bio, projects list and blog rows in
-  the left column.
+  right from `lg` (1024px) up (`object-cover`, top offset 1.5rem, height
+  `calc(100svh - 3rem)`); bio, projects list and blog rows in the left column.
+  The panel has one image per theme — `dots-light.webp` and `dots-dark.webp` —
+  tagged `.theme-light` / `.theme-dark`.
 - Everything animates only inside `prefers-reduced-motion: no-preference`.
 - Light and dark follow the OS (`color-scheme: light dark`) until the top-left
   button (`ThemeToggle.astro`, `role="switch"`) is clicked: that sets
@@ -64,6 +66,10 @@ so that adding a project or a post is a matter of dropping in a file.
   the choice in `localStorage["theme"]`. An inline script in `Base.astro` applies
   it before first paint. The icon shows the current mode (sun in light, moon in
   dark).
+- `.theme-light` / `.theme-dark` (global.css) are the shared "show only in this
+  effective theme" helpers — they honour the OS preference until a
+  `data-theme` override exists, and drive both the toggle icons and the panel
+  images.
 
 ## Handle heading
 

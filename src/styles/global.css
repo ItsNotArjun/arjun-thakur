@@ -124,6 +124,40 @@
 }
 
 /* --------------------------------------------------------------------------
+   Theme-only visibility
+   Elements with .theme-light / .theme-dark show only in that effective theme:
+   the OS preference, unless <html data-theme> overrides it (see ThemeToggle).
+   -------------------------------------------------------------------------- */
+
+@layer components {
+  .theme-dark {
+    display: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .theme-light {
+      display: none;
+    }
+    :root:not([data-theme]) .theme-dark {
+      display: block;
+    }
+  }
+
+  :root[data-theme="light"] .theme-light {
+    display: block;
+  }
+  :root[data-theme="light"] .theme-dark {
+    display: none;
+  }
+  :root[data-theme="dark"] .theme-light {
+    display: none;
+  }
+  :root[data-theme="dark"] .theme-dark {
+    display: block;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Motion
    Everything is opt-in and switched off under reduced motion.
    -------------------------------------------------------------------------- */
