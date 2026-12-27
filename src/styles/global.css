@@ -29,6 +29,8 @@
     color-mix(in oklab, #18181b 12%, transparent),
     color-mix(in oklab, #f4f4f5 14%, transparent)
   );
+  /* Red accent, used sparingly (social links: underline at rest, full red on hover). */
+  --accent-ink: light-dark(#e7000b, #ff4646);
 }
 
 @theme inline {
@@ -37,6 +39,7 @@
   --color-body: var(--body-ink);
   --color-muted: var(--muted-ink);
   --color-rule: var(--rule-ink);
+  --color-accent: var(--accent-ink);
 }
 
 @theme {
