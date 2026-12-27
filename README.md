@@ -29,24 +29,30 @@ src/
     Snake.astro                 bottom-right toy: pointer-chasing snake behind the text
     Handle.astro                @arjun heading: ticker intro + click-to-cycle handles
   pages/
-    index.astro                 the homepage — all placeholder content lives here
+    index.astro                 the homepage — bio, socials, projects, posts
     404.astro                   not-found page
   styles/global.css             design tokens (tokens, type scale, hover motion)
 public/
   favicon.svg
-  dots-light.webp             right-hand panel image, light theme (736x1472)
+  dots-light.png              right-hand panel image, light theme (PNG, 1408x2816)
   dots-dark.webp              right-hand panel image, dark theme (736x1472)
+  dots-light.webp             older WebP of the light panel image (unused)
 ```
+
+## Projects list
+
+The **Current projects** block is a scrollable list (`ProjectList.astro`): the
+`projects` array in `src/pages/index.astro` holds the public repos on
+`github.com/ItsNotArjun`. Each row links to the repo in a new tab, with an ↗
+marker, a status (wip / shipped / archived) and a year. About 4 rows show at a
+time; the rest scrolls, with top/bottom fades driven by `data-*` attributes the
+component's script sets from scroll position.
 
 ## Placeholder content
 
-The first rendition is layout-only. The copy, projects, tags and posts in
-`src/pages/index.astro` are placeholders marked `TODO(content)` and are meant
-to be replaced as real content exists. Layout does not need to change to swap
-them.
-
-Real content will move to `src/content/` (Astro content collections) later,
-so that adding a project or a post is a matter of dropping in a file.
+The blog post rows in `src/pages/index.astro` are still placeholders, marked
+`TODO(content)`. Real content will move to `src/content/` (Astro content
+collections) later, so adding a post becomes a matter of dropping in a file.
 
 ## Design notes
 

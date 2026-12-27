@@ -10,7 +10,7 @@ import Handle from "../components/Handle.astro";
 import { href } from "../lib/base";
 
 /* ---------------------------------------------------------------------------
-   TODO(content): the projects and posts below are still look-dev placeholders.
+   TODO(content): the blog posts below are still look-dev placeholders.
    Replace with real content as it exists; layout does not need to change.
    --------------------------------------------------------------------------- */
 
@@ -27,24 +27,71 @@ const socials = [
 const bio =
   "I'm Arjun, studying at BITS Pilani, Goa. Currently interested in systems research, and making useful tools for Linux. Here's some of what I'm up to at the moment.";
 
+// Public repos on github.com/ItsNotArjun — every row links to the project's page.
+const github = (repo: string) => `https://github.com/ItsNotArjun/${repo}`;
+
 const projects: Project[] = [
   {
-    name: "Project one",
-    blurb: "One-line description of what it is and why it is interesting.",
+    name: "ZKCollab",
+    blurb:
+      "Zero-knowledge proofs for verifiable ML training. My work is on the witness-generation branch.",
     status: "wip",
     year: "2026",
+    href: github("ZKCollab"),
   },
   {
-    name: "Project two",
-    blurb: "Another placeholder blurb, kept short enough to scan in one pass.",
+    name: "arjun-thakur",
+    blurb:
+      "This site: bio, current projects and writing. Astro + Tailwind, deployed with GitHub Pages.",
     status: "shipped",
-    year: "2025",
+    year: "2026",
+    href: github("arjun-thakur"),
   },
   {
-    name: "Project three",
-    blurb: "Something older that still lives on the internet somewhere.",
+    name: "notes-tui",
+    blurb:
+      "Minimal Rust notepad TUI: history kept by default, saves plain .txt, clipboard support.",
+    status: "shipped",
+    year: "2026",
+    href: github("notes-tui"),
+  },
+  {
+    name: "opencode-council-research",
+    blurb:
+      "OpenCode skill: a research-review council that checks coding research ideas for novelty, tractability and rigour.",
+    status: "shipped",
+    year: "2026",
+    href: github("opencode-council-research"),
+  },
+  {
+    name: "diy-ffb-wheel",
+    blurb:
+      "DIY force-feedback sim racing wheel: Arduino Pro Micro, BTS7960 driver and an RS-775 motor.",
+    status: "shipped",
+    year: "2026",
+    href: github("diy-ffb-wheel"),
+  },
+  {
+    name: "GPU-Energy-Testbench",
+    blurb:
+      "CUDA microbenchmarks replicating a 2024 GPU memory-energy paper across L1, L2 and DRAM.",
     status: "archived",
-    year: "2024",
+    year: "2026",
+    href: github("GPU-Energy-Testbench"),
+  },
+  {
+    name: "pegasus-report",
+    blurb: "LaTeX design report for Pegasus 2025-26, our Design/Build/Fly team.",
+    status: "archived",
+    year: "2026",
+    href: github("pegasus-report"),
+  },
+  {
+    name: "WaterApp-data-visualisation-project",
+    blurb: "Small JavaScript data-visualisation project.",
+    status: "archived",
+    year: "2025",
+    href: github("WaterApp-data-visualisation-project"),
   },
 ];
 

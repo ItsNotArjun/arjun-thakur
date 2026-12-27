@@ -23,34 +23,72 @@ const statusStyles: Record<ProjectStatus, string> = {
 };
 ---
 
-<ul class="index-list border-t border-rule">
-  {
-    projects.map((project) => {
-      const Tag = project.href ? "a" : "div";
-      return (
-        <li class="index-row">
-          <Tag
-            href={project.href}
-            class:list={["block py-4", project.href && "no-underline"]}
-          >
-            <div class="flex items-baseline justify-between gap-x-4">
-              <h3 class="font-title text-lg font-medium tracking-tight text-ink">
-                {project.name}
-              </h3>
-              <span class="flex shrink-0 items-baseline gap-3 font-mono text-micro uppercase">
-                <span class:list={["flex items-center gap-1.5", statusStyles[project.status]]}>
-                  <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
-                  {project.status}
-                </span>
-                <span class="text-muted">{project.year}</span>
-              </span>
-            </div>
-            <p class="mt-1 max-w-[60ch] text-sm leading-relaxed text-muted">
-              {project.blurb}
-            </p>
-          </Tag>
-        </li>
-      );
-    })
+<div class="project-scroll-wrap relative border-t border-rule">
+  <div
+    class="project-scroll"
+    tabindex="0"
+    role="group"
+    aria-labelledby="projects-heading"
+  >
+    <ul class="index-list">
+      {
+        projects.map((project) => {
+          const Tag = project.href ? "a" : "div";
+          const external = project.href?.startsWith("http");
+          return (
+            <li class="index-row">
+              <Tag
+                href={project.href}
+                {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                class:list={["block py-4", project.href && "no-underline"]}
+              >
+                <div class="flex items-baseline justify-between gap-x-4">
+                  <h3 class="font-title text-lg font-medium tracking-tight text-ink">
+                    {project.name}
+                    {external && (
+                      <span aria-hidden="true" class="ml-1.5 align-baseline text-sm font-normal text-muted">
+                        ↗
+                      </span>
+                    )}
+                  </h3>
+                  <span class="flex shrink-0 items-baseline gap-3 font-mono text-micro uppercase">
+                    <span class:list={["flex items-center gap-1.5", statusStyles[project.status]]}>
+                      <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                      {project.status}
+                    </span>
+                    <span class="text-muted">{project.year}</span>
+                  </span>
+                </div>
+                <p class="mt-1 max-w-[60ch] text-sm leading-relaxed text-muted">
+                  {project.blurb}
+                </p>
+              </Tag>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</div>
+
+<script>
+  // Fade the top/bottom edges of the projects list while there is more to scroll.
+  const wrap = document.querySelector<HTMLElement>(".project-scroll-wrap");
+  const scroller = wrap?.querySelector<HTMLElement>(".project-scroll");
+
+  if (wrap && scroller) {
+    const update = () => {
+      const canScroll = scroller.scrollHeight > scroller.clientHeight + 1;
+      const atTop = scroller.scrollTop <= 1;
+      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+      wrap.toggleAttribute("data-can-scroll", canScroll);
+      wrap.toggleAttribute("data-at-top", atTop);
+      wrap.toggleAttribute("data-at-bottom", atBottom);
+    };
+
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    document.fonts?.ready.then(update);
   }
-</ul>
+</script>
