@@ -29,8 +29,10 @@
     color-mix(in oklab, #18181b 12%, transparent),
     color-mix(in oklab, #f4f4f5 14%, transparent)
   );
-  /* Red accent, used sparingly (social links: underline at rest, full red on hover). */
-  --accent-ink: light-dark(#e7000b, #ff4646);
+  /* Accent for social links (underline at rest, full accent on hover).
+     Light theme uses a legible aquamarine (pure #7FFFD4 is ~1.2:1 on the
+     off-white bg), dark theme keeps red to match the dark panel image. */
+  --accent-ink: light-dark(#22c4ac, #ff4646);
 }
 
 @theme inline {
