@@ -1,0 +1,253 @@
+---
+/**
+ * Handle ticker for the @arjun heading.
+ *
+ * - On load: slides horizontally through every handle once (one pass), decelerating
+ *   into @arjun, total under 1s.
+ * - After settling it is a button; each click slides to the next handle, wrapping.
+ * - The viewport hugs the current handle. If a handle is wider than the column
+ *   (mostly on phones) it keeps the display size and fades out at the column edge.
+ * - prefers-reduced-motion: no animation at all; starts on @arjun, clicks swap
+ *   instantly. Without JS the first handle simply shows.
+ */
+interface Props {
+  handles: string[];
+}
+
+const { handles } = Astro.props;
+const first = handles[0] ?? "@arjun";
+---
+
+<button type="button" class="handle" data-handle aria-label={`${first} — change handle`}>
+  <span class="handle-fallback">{first}</span>
+  <span class="handle-viewport" data-handle-viewport>
+    <span class="handle-track" data-handle-track>
+      {
+        handles.map((name) => (
+          <span class="handle-item" data-handle-item>
+            {name}
+          </span>
+        ))
+      }
+      <span class="handle-item" data-handle-item aria-hidden="true">{first}</span>
+    </span>
+  </span>
+</button>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>("[data-handle]");
+
+  if (button) {
+    const track = button.querySelector<HTMLElement>("[data-handle-track]")!;
+    const items = Array.from(track.querySelectorAll<HTMLElement>("[data-handle-item]"));
+    const N = items.length - 1; // last item is a duplicate of the first, for wrapping
+    const labels = items.slice(0, N).map((el) => el.textContent?.trim() ?? "");
+    const host = button.parentElement!;
+
+    const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    // Timings. Intro = START + N * (STEP + GAP) - GAP + settle, kept under 1s.
+    const START = 40;
+    const STEP = 160;
+    const GAP = 25;
+    const STEP_EASE = "cubic-bezier(0.3, 0.6, 0.3, 1)";
+    const CLICK = 220;
+    const CLICK_EASE = "cubic-bezier(0.3, 0.7, 0.2, 1)";
+
+    let index = 0; // visual index, 0..N (N === duplicate of first)
+    let settled = false;
+    let animating = false;
+    let timers: number[] = [];
+
+    // Screen-reader announcement for clicks (kept outside the heading).
+    const live = document.createElement("span");
+    live.setAttribute("role", "status");
+    live.setAttribute(
+      "style",
+      "position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0",
+    );
+    document.body.appendChild(live);
+
+    const logical = () => ((index % N) + N) % N;
+    const xFor = (i: number) => -items[i]!.offsetLeft;
+
+    // The button (and therefore the clipping viewport) hugs the current handle,
+    // capped at the column width. Wider handles get the fade mask.
+    const fitFor = (i: number) => {
+      const available = Math.max(0, Math.floor(host.clientWidth));
+      const itemWidth = Math.ceil(items[i]!.offsetWidth);
+      const width = Math.min(itemWidth, available);
+      button.toggleAttribute("data-clipped", itemWidth > available + 0.5);
+      return width;
+    };
+
+    const clearTimers = () => {
+      timers.forEach((t) => clearTimeout(t));
+      timers = [];
+    };
+
+    const apply = (i: number, ms: number, easing = CLICK_EASE) => {
+      const animate = ms > 0 && !reduceQuery.matches;
+      track.style.transition = animate ? `transform ${ms}ms ${easing}` : "none";
+      track.style.transform = `translate3d(${xFor(i)}px, 0, 0)`;
+      button.style.transition = animate ? `width ${ms}ms ${easing}` : "none";
+      button.style.width = `${fitFor(i)}px`;
+    };
+
+    const updateAria = (announce = false) => {
+      const label = labels[logical()] ?? "";
+      button.setAttribute("aria-label", `${label} — change handle`);
+      if (announce) live.textContent = label;
+    };
+
+    const reposition = () => {
+      if (animating) return;
+      apply(logical(), 0);
+    };
+
+    const runIntro = () => {
+      if (reduceQuery.matches || N < 1) {
+        settled = true;
+        apply(0, 0);
+        updateAria();
+        return;
+      }
+      animating = true;
+      let t = START;
+      for (let step = 1; step <= N; step++) {
+        const target = step;
+        timers.push(
+          window.setTimeout(() => {
+            index = target;
+            apply(target, STEP, STEP_EASE);
+          }, t),
+        );
+        t += STEP + GAP;
+      }
+      // Landed on the duplicate of the first item: swap to the real one silently.
+      timers.push(
+        window.setTimeout(() => {
+          index = 0;
+          apply(0, 0);
+          animating = false;
+          settled = true;
+          updateAria();
+        }, t - GAP + 20),
+      );
+    };
+
+    button.addEventListener("click", () => {
+      if (!settled || animating) return;
+      if (reduceQuery.matches) {
+        index = (logical() + 1) % N;
+        apply(index, 0);
+        updateAria(true);
+        return;
+      }
+      const target = logical() + 1; // 1..N, N being the duplicate of the first
+      animating = true;
+      index = target;
+      apply(target, CLICK);
+      timers.push(
+        window.setTimeout(() => {
+          if (target === N) {
+            index = 0;
+            apply(0, 0);
+          }
+          animating = false;
+          updateAria(true);
+        }, CLICK + 20),
+      );
+    });
+
+    window.addEventListener("resize", reposition);
+
+    reduceQuery.addEventListener("change", () => {
+      if (!reduceQuery.matches) return;
+      clearTimers();
+      index = logical();
+      animating = false;
+      settled = true;
+      apply(index, 0);
+      updateAria();
+    });
+
+    // Swap the static fallback for the ticker, then wait briefly for the web
+    // font so offsets are measured with final metrics (never more than 150ms).
+    button.setAttribute("data-ready", "");
+    const fontsReady = document.fonts?.ready ?? Promise.resolve();
+    const fontsOrTimeout = Promise.race([
+      fontsReady,
+      new Promise((resolve) => setTimeout(resolve, 150)),
+    ]);
+
+    requestAnimationFrame(() => {
+      reposition();
+      fontsOrTimeout.then(() => {
+        requestAnimationFrame(() => {
+          reposition();
+          runIntro();
+        });
+        fontsReady.then(reposition);
+      });
+    });
+  }
+</script>
+
+<style>
+  .handle {
+    display: block;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .handle-fallback {
+    display: block;
+    white-space: nowrap;
+  }
+
+  /* Without JS (or before the script runs) only the static first handle shows. */
+  .handle:not([data-ready]) .handle-viewport {
+    display: none;
+  }
+
+  .handle[data-ready] .handle-fallback {
+    display: none;
+  }
+
+  .handle-viewport {
+    display: block;
+    overflow: hidden;
+    /* room for descenders inside the clipped box, cancelled out so layout is unchanged */
+    padding-block: 0.06em 0.18em;
+    margin-block: -0.06em -0.18em;
+  }
+
+  /* Only when the current handle is wider than the column: fade the tail instead of a hard cut. */
+  .handle[data-clipped] .handle-viewport {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+
+  .handle-track {
+    position: relative;
+    display: flex;
+    width: max-content;
+    gap: 0.55em;
+  }
+
+  .handle-item {
+    display: block;
+    white-space: nowrap;
+  }
+</style>

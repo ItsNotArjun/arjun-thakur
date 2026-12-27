@@ -6,13 +6,15 @@ import ProjectList, { type Project } from "../components/ProjectList.astro";
 import BlogList, { type Post } from "../components/BlogList.astro";
 import Footer from "../components/Footer.astro";
 import Snake from "../components/Snake.astro";
+import Handle from "../components/Handle.astro";
 
 /* ---------------------------------------------------------------------------
    TODO(content): the projects and posts below are still look-dev placeholders.
    Replace with real content as it exists; layout does not need to change.
    --------------------------------------------------------------------------- */
 
-const handle = "@arjun";
+// The heading cycles through these in order and settles on the first one.
+const handles = ["@arjun", "@ItsNotArjun", "@azar_bazar", "@arjun-thakur"];
 
 const socials = [
   { label: "GitHub", href: "https://github.com/ItsNotArjun" },
@@ -65,7 +67,9 @@ const count = (n: number) => String(n).padStart(2, "0");
   <div class="relative z-10 mx-auto w-full max-w-[1400px] px-5 pt-20 pb-24 sm:px-8 sm:pt-24 lg:px-14">
     <main class="w-full max-w-page">
       <header class="mb-16">
-        <h1 class="reveal font-title text-display font-semibold text-ink">{handle}</h1>
+        <h1 class="reveal font-title text-display font-semibold text-ink">
+          <Handle handles={handles} />
+        </h1>
         <ul
           class="reveal mt-5 flex flex-wrap items-center gap-x-3 font-mono text-meta uppercase text-muted"
           style="--reveal-delay: 1"

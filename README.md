@@ -27,6 +27,7 @@ src/
     BlogList.astro              "Blogs" rows
     Footer.astro                colophon
     Snake.astro                 bottom-right toy: pointer-chasing snake behind the text
+    Handle.astro                @arjun heading: ticker intro + click-to-cycle handles
   pages/
     index.astro                 the homepage — all placeholder content lives here
     404.astro                   not-found page
@@ -55,6 +56,16 @@ so that adding a project or a post is a matter of dropping in a file.
   No portrait panel for now.
 - Everything animates only inside `prefers-reduced-motion: no-preference`.
 - Light and dark follow the OS (`color-scheme: light dark`); no toggle.
+
+## Handle heading
+
+The `@arjun` heading is `Handle.astro`, fed the `handles` list in
+`src/pages/index.astro`. On load it slides horizontally through each handle
+once (under a second) and settles on the first. It is then a `<button>`: each
+click slides to the next handle, wrapping around. Handles wider than the column
+(mostly on phones) keep the display size and fade at the right edge. Under
+`prefers-reduced-motion` there is no motion at all; clicks swap instantly.
+Without JavaScript the static first handle shows.
 
 ## Background snake
 
