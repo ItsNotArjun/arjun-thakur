@@ -1,0 +1,100 @@
+---
+/**
+ * Fixed top-left light/dark toggle (replaces the old corner mark link).
+ *
+ * - Follows the OS color scheme until clicked; a click sets an explicit
+ *   <html data-theme="light|dark">, remembered in localStorage ("theme").
+ * - The inline script in Base.astro applies the stored choice before first
+ *   paint, so there is no flash of the wrong theme.
+ * - Icon shows the current mode: sun in light, moon in dark.
+ */
+---
+
+<button
+  type="button"
+  class="mark absolute top-0 left-0 z-30 m-3 inline-grid size-8 cursor-pointer place-items-center rounded-sm text-ink lg:fixed"
+  role="switch"
+  aria-checked="false"
+  aria-label="Dark mode"
+  data-theme-toggle
+>
+  <svg
+    class="mark-glyph icon-sun size-5"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"></circle>
+    <path
+      d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"
+    ></path>
+  </svg>
+  <svg class="mark-glyph icon-moon size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M20.5 14.6A8.7 8.7 0 0 1 9.4 3.5a8.7 8.7 0 1 0 11.1 11.1Z"></path>
+  </svg>
+</button>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
+
+  if (toggle) {
+    const root = document.documentElement;
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const stored = () => {
+      const t = root.dataset.theme;
+      return t === "light" || t === "dark" ? t : null;
+    };
+    const effective = () => stored() ?? (darkQuery.matches ? "dark" : "light");
+
+    const sync = () => {
+      toggle.setAttribute("aria-checked", String(effective() === "dark"));
+      toggle.setAttribute("title", effective() === "dark" ? "Switch to light mode" : "Switch to dark mode");
+    };
+
+    toggle.addEventListener("click", () => {
+      const next = effective() === "dark" ? "light" : "dark";
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem("theme", next);
+      } catch {
+        /* storage unavailable: the choice lasts for this page view */
+      }
+      sync();
+    });
+
+    darkQuery.addEventListener("change", sync);
+    sync();
+  }
+</script>
+
+<style>
+  .icon-moon {
+    display: none;
+  }
+
+  /* OS preference decides only while no explicit choice is stored. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .icon-sun {
+      display: none;
+    }
+    :root:not([data-theme]) .icon-moon {
+      display: block;
+    }
+  }
+
+  :root[data-theme="dark"] .icon-sun {
+    display: none;
+  }
+  :root[data-theme="dark"] .icon-moon {
+    display: block;
+  }
+  :root[data-theme="light"] .icon-sun {
+    display: block;
+  }
+  :root[data-theme="light"] .icon-moon {
+    display: none;
+  }
+</style>

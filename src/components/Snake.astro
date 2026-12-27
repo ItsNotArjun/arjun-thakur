@@ -64,9 +64,9 @@
 
     const SPACING = 12; // px between trail dots
     const START_SEG = 7; // dots in the trail when starting
-    const MAX_SEG = 30;
+    const MAX_SEG = 60;
     const SPEED_START = 280; // px per second at spawn
-    const SPEED_RAMP = 55; // extra px per second gained every second alive
+    const SPEED_RAMP = 30; // extra px per second gained every second alive
     const SPEED_MAX = 1100; // px per second cap
     const GRACE_S = 2; // seconds after spawn during which the snake cannot die
     const DOT = 5.1; // trail dot radius
@@ -370,6 +370,12 @@
         if (!pointerQuery.matches) stop();
       });
       darkQuery.addEventListener("change", readInk);
+      // The top-left toggle flips the theme via <html data-theme>; keep the ink
+      // colour in step even mid-run.
+      new MutationObserver(readInk).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"],
+      });
 
       document.addEventListener("visibilitychange", () => {
         if (state === "idle") return;

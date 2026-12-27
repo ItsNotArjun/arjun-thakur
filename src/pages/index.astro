@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import Mark from "../components/Mark.astro";
+import ThemeToggle from "../components/ThemeToggle.astro";
 import SectionLabel from "../components/SectionLabel.astro";
 import ProjectList, { type Project } from "../components/ProjectList.astro";
 import BlogList, { type Post } from "../components/BlogList.astro";
@@ -25,7 +25,7 @@ const socials = [
 
 // Short bio. The long bio is a work in progress and intentionally left out.
 const bio =
-  "I'm Arjun, studying at BITS Pilani, Goa. Interested in systems research, and making useful tools for Linux. Here's some of what I'm up to at the moment.";
+  "I'm Arjun, studying at BITS Pilani, Goa. Currently interested in systems research, and making useful tools for Linux. Here's some of what I'm up to at the moment.";
 
 const projects: Project[] = [
   {
@@ -61,7 +61,7 @@ const count = (n: number) => String(n).padStart(2, "0");
   title="Arjun Thakur"
   description="Arjun Thakur's homepage — current projects, writing, and what he's up to."
 >
-  <Mark />
+  <ThemeToggle />
   <Snake />
 
   {/* Layering: image panel (z -1) < snake canvas (fixed z 0) < page content (z 10) < mark/UI (z 30).

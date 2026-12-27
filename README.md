@@ -21,7 +21,7 @@ Live at <https://itsnotarjun.github.io/arjun-thakur/>.
 src/
   layouts/Base.astro            <head>, meta tags, fonts, global CSS
   components/
-    Mark.astro                  fixed top-left mark
+    ThemeToggle.astro           fixed top-left light/dark toggle
     SectionLabel.astro          mono uppercase section heading
     ProjectList.astro           "Current projects" rows
     BlogList.astro              "Blogs" rows
@@ -51,14 +51,19 @@ so that adding a project or a post is a matter of dropping in a file.
 
 - Style follows jhey.dev: monochrome `light-dark()` tokens, no accent color
   (selection, focus rings and highlights stay on browser defaults),
-  mono uppercase labels, a fixed corner mark, small reveal on load.
+  mono uppercase labels, a fixed top-left theme toggle, small reveal on load.
 - Layout follows leerob.com / jhey.dev: content column capped at 600px and
   left-aligned inside a 1400px container, with a sticky image panel on the
   right from `lg` (1024px) up (`public/dots.webp`, `object-cover`, top offset
   1.5rem, height `calc(100svh - 3rem)`); bio, projects list and blog rows in
   the left column.
 - Everything animates only inside `prefers-reduced-motion: no-preference`.
-- Light and dark follow the OS (`color-scheme: light dark`); no toggle.
+- Light and dark follow the OS (`color-scheme: light dark`) until the top-left
+  button (`ThemeToggle.astro`, `role="switch"`) is clicked: that sets
+  `<html data-theme="light|dark">`, which overrides `color-scheme`, and stores
+  the choice in `localStorage["theme"]`. An inline script in `Base.astro` applies
+  it before first paint. The icon shows the current mode (sun in light, moon in
+  dark).
 
 ## Handle heading
 

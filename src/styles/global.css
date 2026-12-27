@@ -9,6 +9,15 @@
 :root {
   color-scheme: light dark;
 
+  /* Explicit choice from the top-left toggle (set by ThemeToggle.astro and
+     applied before first paint in Base.astro). Without it, the OS decides. */
+  &[data-theme="light"] {
+    color-scheme: light;
+  }
+  &[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
   --bg: light-dark(#fdfdfc, #09090b);
   --ink: light-dark(#18181b, #f4f4f5);
   --body-ink: light-dark(
