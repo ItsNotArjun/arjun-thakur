@@ -58,7 +58,11 @@ so that adding a project or a post is a matter of dropping in a file.
   right from `lg` (1024px) up (`object-cover`, top offset 1.5rem, height
   `calc(100svh - 3rem)`); bio, projects list and blog rows in the left column.
   The panel has one image per theme — `dots-light.webp` and `dots-dark.webp` —
-  tagged `.theme-light` / `.theme-dark`.
+  tagged `.theme-light` / `.theme-dark` (no-JS fallback). With JS (the script in
+  `index.astro`) both are stacked and a theme switch wipes the new one in
+  diagonally from top-left to bottom-right: a soft-edged mask band
+  (`@property --wipe`, `linear-gradient(135deg, …)`) swept over 620ms.
+  `prefers-reduced-motion` swaps instantly; rapid toggles cancel stale runs.
 - Everything animates only inside `prefers-reduced-motion: no-preference`.
 - Light and dark follow the OS (`color-scheme: light dark`) until the top-left
   button (`ThemeToggle.astro`, `role="switch"`) is clicked: that sets

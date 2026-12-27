@@ -130,8 +130,9 @@ const count = (n: number) => String(n).padStart(2, "0");
         style="--reveal-delay: 2"
         data-image-panel
       >
-        {/* One image per theme; .theme-light / .theme-dark pick by the same
-            effective theme as the toggle (OS unless overridden). */}
+        {/* One image per theme, stacked. Without JS the .theme-light /
+            .theme-dark rules pick one; the script at the bottom of this file
+            wipes the new image in diagonally (top-left → bottom-right). */}
         <img
           src={href("/dots-light.webp")}
           alt="Green, blue and purple halftone dots on a light background"
@@ -139,7 +140,8 @@ const count = (n: number) => String(n).padStart(2, "0");
           height="1472"
           loading="lazy"
           decoding="async"
-          class="theme-light size-full object-cover"
+          class="panel-img theme-light absolute inset-0 size-full object-cover"
+          data-panel-img="light"
         />
         <img
           src={href("/dots-dark.webp")}
@@ -148,9 +150,131 @@ const count = (n: number) => String(n).padStart(2, "0");
           height="1472"
           loading="lazy"
           decoding="async"
-          class="theme-dark size-full object-cover"
+          class="panel-img theme-dark absolute inset-0 size-full object-cover"
+          data-panel-img="dark"
         />
       </aside>
     </div>
   </div>
 </Base>
+
+<style>
+  /* Panel image wipe: the incoming image is revealed by a soft-edged mask band
+     sweeping along the 135° axis (top-left → bottom-right). */
+  @property --wipe {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 0%;
+  }
+
+  .panel-img.is-wiping {
+    -webkit-mask-image: linear-gradient(135deg, #000 calc(var(--wipe) - 30%), transparent var(--wipe));
+    mask-image: linear-gradient(135deg, #000 calc(var(--wipe) - 30%), transparent var(--wipe));
+    animation: panel-wipe 620ms cubic-bezier(0.3, 0.6, 0.3, 1) both;
+  }
+
+  @keyframes panel-wipe {
+    from {
+      --wipe: 0%;
+    }
+    to {
+      --wipe: 130%;
+    }
+  }
+</style>
+
+<script>
+  const panel = document.querySelector<HTMLElement>("[data-image-panel]");
+  const panelImgs = panel ? Array.from(panel.querySelectorAll<HTMLImageElement>("[data-panel-img]")) : [];
+
+  if (panel && panelImgs.length === 2) {
+    const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const osDark = window.matchMedia("(prefers-color-scheme: dark)");
+    const WIPE_MS = 620;
+
+    const themeNow = () => {
+      const t = document.documentElement.dataset.theme;
+      return t === "light" || t === "dark" ? t : osDark.matches ? "dark" : "light";
+    };
+    const imgFor = (theme: string) => panelImgs.find((img) => img.dataset.panelImg === theme)!;
+
+    let shown = themeNow(); // theme of the image currently sitting at the base
+    let pending = shown; // theme we last asked to reveal
+    let run = 0; // invalidates stale runs on rapid toggles
+
+    // From here on both images are stacked and JS drives visibility; the
+    // .theme-* classes remain only as the no-JS fallback.
+    panel.setAttribute("data-panel-animated", "");
+    for (const img of panelImgs) img.classList.remove("theme-light", "theme-dark");
+
+    const showOnly = (theme: string) => {
+      for (const img of panelImgs) {
+        const on = img.dataset.panelImg === theme;
+        img.classList.remove("is-wiping");
+        img.style.visibility = on ? "visible" : "hidden";
+        img.style.opacity = on ? "1" : "0";
+        img.style.zIndex = "";
+      }
+    };
+    showOnly(shown);
+
+    const swap = () => {
+      const next = themeNow();
+      if (next === pending) return;
+      pending = next;
+
+      // Back to the base theme: drop the overlay and show the base again.
+      if (next === shown) {
+        ++run;
+        showOnly(shown);
+        return;
+      }
+
+      const incoming = imgFor(next);
+      const outgoing = imgFor(shown);
+      const token = ++run;
+
+      const begin = () => {
+        if (token !== run) return;
+        incoming.style.visibility = "visible";
+        incoming.style.opacity = "1";
+        incoming.style.zIndex = "1";
+        outgoing.style.visibility = "visible";
+        outgoing.style.opacity = "1";
+        outgoing.style.zIndex = "0";
+        incoming.classList.remove("is-wiping");
+        void incoming.offsetWidth; // restart the keyframes even on a repeat
+        incoming.classList.add("is-wiping");
+
+        const finish = () => {
+          if (token !== run) return;
+          incoming.classList.remove("is-wiping");
+          shown = next;
+          outgoing.style.visibility = "hidden";
+          outgoing.style.opacity = "0";
+          incoming.style.zIndex = "";
+          outgoing.style.zIndex = "";
+        };
+        incoming.addEventListener("animationend", finish, { once: true });
+        window.setTimeout(finish, WIPE_MS + 120); // safety net
+      };
+
+      if (reduceQuery.matches) {
+        ++run;
+        shown = next;
+        showOnly(next);
+      } else if (incoming.complete && incoming.naturalWidth > 0) {
+        begin();
+      } else {
+        // Decode first so the wipe never starts over an empty box.
+        incoming.decode().then(begin, begin);
+      }
+    };
+
+    new MutationObserver(swap).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    osDark.addEventListener("change", swap);
+  }
+</script>
