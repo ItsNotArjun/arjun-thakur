@@ -34,6 +34,7 @@ src/
   styles/global.css             design tokens (tokens, type scale, hover motion)
 public/
   favicon.svg
+  dots.webp                   right-hand panel image (736x1472)
 ```
 
 ## Placeholder content
@@ -52,8 +53,10 @@ so that adding a project or a post is a matter of dropping in a file.
   (selection, focus rings and highlights stay on browser defaults),
   mono uppercase labels, a fixed corner mark, small reveal on load.
 - Layout follows leerob.com / jhey.dev: content column capped at 600px and
-  left-aligned inside a 1400px container; bio, projects list and blog rows.
-  No portrait panel for now.
+  left-aligned inside a 1400px container, with a sticky image panel on the
+  right from `lg` (1024px) up (`public/dots.webp`, `object-cover`, top offset
+  1.5rem, height `calc(100svh - 3rem)`); bio, projects list and blog rows in
+  the left column.
 - Everything animates only inside `prefers-reduced-motion: no-preference`.
 - Light and dark follow the OS (`color-scheme: light dark`); no toggle.
 

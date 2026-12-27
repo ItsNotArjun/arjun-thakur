@@ -7,6 +7,7 @@ import BlogList, { type Post } from "../components/BlogList.astro";
 import Footer from "../components/Footer.astro";
 import Snake from "../components/Snake.astro";
 import Handle from "../components/Handle.astro";
+import { href } from "../lib/base";
 
 /* ---------------------------------------------------------------------------
    TODO(content): the projects and posts below are still look-dev placeholders.
@@ -63,62 +64,79 @@ const count = (n: number) => String(n).padStart(2, "0");
   <Mark />
   <Snake />
 
-  {/* Left-aligned column inside a capped container; `relative z-10` keeps the
-      content above the snake canvas (which is fixed at z-index 0). */}
+  {/* Left-aligned content column with a sticky image panel on the right;
+      `relative z-10` keeps everything above the snake canvas (fixed at z-index 0). */}
   <div class="relative z-10 mx-auto w-full max-w-[1400px] px-5 pt-20 pb-24 sm:px-8 sm:pt-24 lg:px-14">
-    <main class="w-full max-w-page">
-      <header class="mb-16">
-        <h1 class="reveal font-title text-display font-semibold text-ink">
-          <Handle handles={handles} />
-        </h1>
-        <ul
-          class="reveal mt-5 flex flex-wrap items-center gap-x-3 font-mono text-meta uppercase text-muted"
-          style="--reveal-delay: 1"
-        >
-          {
-            socials.map((social, i) => (
-              <li class="flex items-center gap-3">
-                {i > 0 && (
-                  <span aria-hidden="true" class="text-muted">
-                    ·
-                  </span>
-                )}
-                <a
-                  class="text-muted transition-colors duration-200 hover:text-ink"
-                  href={social.href}
-                  {...(social.href.startsWith("http")
-                    ? { target: "_blank", rel: "noopener noreferrer" }
-                    : {})}
-                >
-                  {social.label}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </header>
+    <div class="grid items-start gap-x-14 lg:grid-cols-[minmax(0,1.75fr)_minmax(380px,1fr)]">
+      <main class="w-full max-w-page">
+        <header class="mb-16">
+          <h1 class="reveal font-title text-display font-semibold text-ink">
+            <Handle handles={handles} />
+          </h1>
+          <ul
+            class="reveal mt-5 flex flex-wrap items-center gap-x-3 font-mono text-meta uppercase text-muted"
+            style="--reveal-delay: 1"
+          >
+            {
+              socials.map((social, i) => (
+                <li class="flex items-center gap-3">
+                  {i > 0 && (
+                    <span aria-hidden="true" class="text-muted">
+                      ·
+                    </span>
+                  )}
+                  <a
+                    class="text-muted transition-colors duration-200 hover:text-ink"
+                    href={social.href}
+                    {...(social.href.startsWith("http")
+                      ? { target: "_blank", rel: "noopener noreferrer" }
+                      : {})}
+                  >
+                    {social.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </header>
 
-      <section class="reveal bio-section" aria-label="Biography" style="--reveal-delay: 2">
-        <p class="max-w-[62ch] text-body">{bio}</p>
-      </section>
+        <section class="reveal bio-section" aria-label="Biography" style="--reveal-delay: 2">
+          <p class="max-w-[62ch] text-body">{bio}</p>
+        </section>
 
-      <section class="reveal mt-14" aria-labelledby="projects-heading" style="--reveal-delay: 3">
-        <SectionLabel
-          id="projects-heading"
-          label="Current projects"
-          count={count(projects.length)}
+        <section class="reveal mt-14" aria-labelledby="projects-heading" style="--reveal-delay: 3">
+          <SectionLabel
+            id="projects-heading"
+            label="Current projects"
+            count={count(projects.length)}
+          />
+          <ProjectList projects={projects} />
+        </section>
+
+        <section class="reveal mt-14" aria-labelledby="blogs-heading" style="--reveal-delay: 4">
+          <SectionLabel id="blogs-heading" label="Blogs" count={count(posts.length)} />
+          <BlogList posts={posts} />
+        </section>
+
+        <div class="reveal" style="--reveal-delay: 5">
+          <Footer />
+        </div>
+      </main>
+
+      {/* Sticky image panel on the right, from lg up. */}
+      <aside
+        class="reveal sticky top-6 hidden h-[calc(100svh-3rem)] min-h-[min(72svh,760px)] overflow-hidden rounded-[10px] border border-rule lg:block"
+        style="--reveal-delay: 2"
+      >
+        <img
+          src={href("/dots.webp")}
+          alt="Red and orange halftone dots on a dark background"
+          width="736"
+          height="1472"
+          decoding="async"
+          class="size-full object-cover"
         />
-        <ProjectList projects={projects} />
-      </section>
-
-      <section class="reveal mt-14" aria-labelledby="blogs-heading" style="--reveal-delay: 4">
-        <SectionLabel id="blogs-heading" label="Blogs" count={count(posts.length)} />
-        <BlogList posts={posts} />
-      </section>
-
-      <div class="reveal" style="--reveal-delay: 5">
-        <Footer />
-      </div>
-    </main>
+      </aside>
+    </div>
   </div>
 </Base>
