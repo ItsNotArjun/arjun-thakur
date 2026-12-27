@@ -5,8 +5,9 @@
  * - Idle by default. Clicking the head in the bottom-right corner starts it.
  * - Chases the pointer, eats dots, grows; if it runs into its own trail, the
  *   run ends and the canvas fades out. Best length lives in localStorage.
- * - Purely cosmetic: canvas sits behind the content, ignores pointer events,
- *   and never autostarts.
+ * - Purely cosmetic: canvas sits behind the page content but above the image
+ *   panel (which dims via [data-snake-over] while the snake is on it); it
+ *   ignores pointer events and never autostarts.
  * - Hidden on touch devices and under prefers-reduced-motion.
  */
 ---
@@ -54,6 +55,8 @@
     const statusEl = root.querySelector<HTMLElement>("[data-snake-status]")!;
     const liveEl = root.querySelector<HTMLElement>("[data-snake-live]")!;
     const ctx = canvas.getContext("2d");
+    // Page panel (image) behind the canvas; dims while the snake is over it.
+    const panel = document.querySelector<HTMLElement>("[data-image-panel]");
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: no-preference)");
     const pointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -89,6 +92,7 @@
     let w = 0;
     let h = 0;
     let ink = "#18181b";
+    let overPanel = false;
 
     try {
       best = Math.max(0, Math.floor(Number(localStorage.getItem(STORAGE_KEY)) || 0));
@@ -129,9 +133,27 @@
         };
       };
 
+      // True while the head or any trail point sits inside the image panel.
+      const isOverPanel = () => {
+        if (!panel) return false;
+        const r = panel.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return false; // hidden below lg
+        const inside = (p: P) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
+        if (inside(head)) return true;
+        for (let i = 1; i < path.length; i++) if (inside(path[i]!)) return true;
+        return false;
+      };
+
+      const setPanelOver = (over: boolean) => {
+        if (over === overPanel) return;
+        overPanel = over;
+        panel?.toggleAttribute("data-snake-over", over);
+      };
+
       const stop = (announce = false) => {
         cancelAnimationFrame(raf);
         state = "idle";
+        setPanelOver(false);
         if (w && h) c.clearRect(0, 0, w, h);
         button.setAttribute("aria-pressed", "false");
         button.setAttribute("aria-label", "Play snake");
@@ -273,6 +295,7 @@
         }
 
         draw();
+        setPanelOver(state !== "idle" && isOverPanel());
         raf = requestAnimationFrame(frame);
       }
 

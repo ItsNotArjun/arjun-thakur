@@ -75,9 +75,14 @@ Without JavaScript the static first handle shows.
 A cosmetic toy in `Snake.astro`. The small head in the bottom-right corner
 starts a snake that chases the pointer behind the page text. It eats dots to
 grow and ends when it runs into its own trail; best length is kept in
-`localStorage` under `snake-best`. Esc or a second click stops it. The canvas
-sits at `z-index: 0` (the page content is `relative z-10`) and ignores pointer
-events, so links and selection are unaffected.
+`localStorage` under `snake-best`. Esc or a second click stops it.
+
+Layering: the image panel sits at `z-index: -1`, the snake canvas is fixed at
+`z-index: 0`, the main text column is `relative z-10`, the mark and snake UI
+are `z-30`. So the snake passes over the image panel, and the panel dims to
+40% opacity (it gets `[data-snake-over]`) whenever the snake's head or trail is
+inside its box. The canvas ignores pointer events, so links and selection are
+unaffected.
 
 It never autostarts, is hidden on touch devices, and is hidden entirely under
 `prefers-reduced-motion: reduce`.

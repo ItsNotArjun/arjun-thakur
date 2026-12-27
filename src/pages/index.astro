@@ -64,11 +64,11 @@ const count = (n: number) => String(n).padStart(2, "0");
   <Mark />
   <Snake />
 
-  {/* Left-aligned content column with a sticky image panel on the right;
-      `relative z-10` keeps everything above the snake canvas (fixed at z-index 0). */}
-  <div class="relative z-10 mx-auto w-full max-w-[1400px] px-5 pt-20 pb-24 sm:px-8 sm:pt-24 lg:px-14">
+  {/* Layering: image panel (z -1) < snake canvas (fixed z 0) < page content (z 10) < mark/UI (z 30).
+      So the snake crosses over the image, which dims while the snake is on it. */}
+  <div class="mx-auto w-full max-w-[1400px] px-5 pt-20 pb-24 sm:px-8 sm:pt-24 lg:px-14">
     <div class="grid items-start gap-x-14 lg:grid-cols-[minmax(0,1.75fr)_minmax(380px,1fr)]">
-      <main class="w-full max-w-page">
+      <main class="relative z-10 w-full max-w-page">
         <header class="mb-16">
           <h1 class="reveal font-title text-display font-semibold text-ink">
             <Handle handles={handles} />
@@ -123,10 +123,12 @@ const count = (n: number) => String(n).padStart(2, "0");
         </div>
       </main>
 
-      {/* Sticky image panel on the right, from lg up. */}
+      {/* Sticky image panel on the right, from lg up. Sits behind the snake
+          canvas; dims while the snake is over it ([data-snake-over]). */}
       <aside
-        class="reveal sticky top-6 hidden h-[calc(100svh-3rem)] min-h-[min(72svh,760px)] overflow-hidden rounded-[10px] border border-rule lg:block"
+        class="reveal sticky top-6 z-[-1] hidden h-[calc(100svh-3rem)] min-h-[min(72svh,760px)] overflow-hidden rounded-[10px] border border-rule transition-opacity duration-300 data-[snake-over]:opacity-40 lg:block"
         style="--reveal-delay: 2"
+        data-image-panel
       >
         <img
           src={href("/dots.webp")}
