@@ -46,12 +46,10 @@ const first = handles[0] ?? "@arjun";
 
     const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    // Timings. Intro = START + N * (STEP + GAP) - GAP + settle, kept under 1s.
-    const START = 40;
-    const STEP = 160;
-    const GAP = 25;
-    const STEP_EASE = "cubic-bezier(0.3, 0.6, 0.3, 1)";
-    const CLICK = 220;
+    // Intro is one continuous swipe (not stepped), kept under 1s in total.
+    const INTRO_MS = 800;
+    const INTRO_EASE = "cubic-bezier(0.25, 0.35, 0.25, 1)";
+    const CLICK_MS = 240;
     const CLICK_EASE = "cubic-bezier(0.3, 0.7, 0.2, 1)";
 
     let index = 0; // visual index, 0..N (N === duplicate of first)
@@ -70,15 +68,14 @@ const first = handles[0] ?? "@arjun";
 
     const logical = () => ((index % N) + N) % N;
     const xFor = (i: number) => -items[i]!.offsetLeft;
+    const available = () => Math.max(0, Math.floor(host.clientWidth));
+    const itemWidth = (i: number) => Math.ceil(items[i]!.offsetWidth);
+    const fitWidth = (i: number) => Math.min(itemWidth(i), available());
 
-    // The button (and therefore the clipping viewport) hugs the current handle,
-    // capped at the column width. Wider handles get the fade mask.
-    const fitFor = (i: number) => {
-      const available = Math.max(0, Math.floor(host.clientWidth));
-      const itemWidth = Math.ceil(items[i]!.offsetWidth);
-      const width = Math.min(itemWidth, available);
-      button.toggleAttribute("data-clipped", itemWidth > available + 0.5);
-      return width;
+    // The fade mask is on only when a handle is wider than the column
+    // (data-clipped) or while a swipe is in flight (data-sliding).
+    const markClipped = (i: number) => {
+      button.toggleAttribute("data-clipped", itemWidth(i) > available() + 0.5);
     };
 
     const clearTimers = () => {
@@ -86,12 +83,23 @@ const first = handles[0] ?? "@arjun";
       timers = [];
     };
 
-    const apply = (i: number, ms: number, easing = CLICK_EASE) => {
+    const setX = (i: number, ms: number, easing = CLICK_EASE) => {
       const animate = ms > 0 && !reduceQuery.matches;
       track.style.transition = animate ? `transform ${ms}ms ${easing}` : "none";
       track.style.transform = `translate3d(${xFor(i)}px, 0, 0)`;
+    };
+
+    const setWidth = (px: number, ms: number, easing = CLICK_EASE) => {
+      const animate = ms > 0 && !reduceQuery.matches;
       button.style.transition = animate ? `width ${ms}ms ${easing}` : "none";
-      button.style.width = `${fitFor(i)}px`;
+      button.style.width = `${px}px`;
+    };
+
+    // Park at visual index i, hugging that handle's width.
+    const settleAt = (i: number) => {
+      setX(i, 0);
+      setWidth(fitWidth(i), 0);
+      markClipped(i);
     };
 
     const updateAria = (announce = false) => {
@@ -102,61 +110,61 @@ const first = handles[0] ?? "@arjun";
 
     const reposition = () => {
       if (animating) return;
-      apply(logical(), 0);
+      settleAt(logical());
     };
 
     const runIntro = () => {
       if (reduceQuery.matches || N < 1) {
         settled = true;
-        apply(0, 0);
+        settleAt(0);
         updateAria();
         return;
       }
       animating = true;
-      let t = START;
-      for (let step = 1; step <= N; step++) {
-        const target = step;
-        timers.push(
-          window.setTimeout(() => {
-            index = target;
-            apply(target, STEP, STEP_EASE);
-          }, t),
-        );
-        t += STEP + GAP;
-      }
-      // Landed on the duplicate of the first item: swap to the real one silently.
+      // Open the window to the full column for the swipe, then glide the whole
+      // strip once from the first handle to its duplicate at the end.
+      button.setAttribute("data-sliding", "");
+      setX(0, 0);
+      setWidth(available(), 0);
+      void track.offsetWidth; // commit the start state so the next change transitions
+      index = N;
+      setX(N, INTRO_MS, INTRO_EASE);
       timers.push(
         window.setTimeout(() => {
+          // Landed on the duplicate of @arjun: swap to the real one silently.
           index = 0;
-          apply(0, 0);
+          button.removeAttribute("data-sliding");
+          settleAt(0);
           animating = false;
           settled = true;
           updateAria();
-        }, t - GAP + 20),
+        }, INTRO_MS + 20),
       );
     };
 
     button.addEventListener("click", () => {
       if (!settled || animating) return;
+      const next = (logical() + 1) % N;
       if (reduceQuery.matches) {
-        index = (logical() + 1) % N;
-        apply(index, 0);
+        index = next;
+        settleAt(index);
         updateAria(true);
         return;
       }
       const target = logical() + 1; // 1..N, N being the duplicate of the first
       animating = true;
       index = target;
-      apply(target, CLICK);
+      // Fade is already on if the destination overflows the column (phones).
+      markClipped(next);
+      setWidth(fitWidth(next), CLICK_MS, CLICK_EASE);
+      setX(target, CLICK_MS, CLICK_EASE);
       timers.push(
         window.setTimeout(() => {
-          if (target === N) {
-            index = 0;
-            apply(0, 0);
-          }
+          index = next;
+          settleAt(next);
           animating = false;
           updateAria(true);
-        }, CLICK + 20),
+        }, CLICK_MS + 30),
       );
     });
 
@@ -168,7 +176,8 @@ const first = handles[0] ?? "@arjun";
       index = logical();
       animating = false;
       settled = true;
-      apply(index, 0);
+      button.removeAttribute("data-sliding");
+      settleAt(index);
       updateAria();
     });
 
@@ -233,8 +242,10 @@ const first = handles[0] ?? "@arjun";
     margin-block: -0.06em -0.18em;
   }
 
-  /* Only when the current handle is wider than the column: fade the tail instead of a hard cut. */
-  .handle[data-clipped] .handle-viewport {
+  /* Fade the right edge during the intro swipe, or when the current handle
+     is wider than the column (instead of a hard cut). */
+  .handle[data-clipped] .handle-viewport,
+  .handle[data-sliding] .handle-viewport {
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
     mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
   }
