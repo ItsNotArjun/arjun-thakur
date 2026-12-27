@@ -74,8 +74,14 @@ Without JavaScript the static first handle shows.
 
 A cosmetic toy in `Snake.astro`. The small head in the bottom-right corner
 starts a snake that chases the pointer behind the page text. It eats dots to
-grow and ends when it runs into its own trail; best length is kept in
-`localStorage` under `snake-best`. Esc or a second click stops it.
+grow; best length is kept in `localStorage` under `snake-best`. Esc or a second
+click stops it.
+
+Rules: for the first 2 seconds after it spawns (`GRACE_S`) the snake cannot
+lose. After that it loses by running into its own trail, or by touching the
+cursor (`CURSOR_HIT` px from the head, checked along the frame's movement so
+it cannot tunnel past). Speed starts at `SPEED_START` px/s and rises by
+`SPEED_RAMP` px/s every second, capped at `SPEED_MAX`.
 
 Layering: the image panel sits at `z-index: -1`, the snake canvas is fixed at
 `z-index: 0`, the main text column is `relative z-10`, the mark and snake UI

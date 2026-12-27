@@ -65,10 +65,14 @@
     const SPACING = 12; // px between trail dots
     const START_SEG = 7; // dots in the trail when starting
     const MAX_SEG = 30;
-    const SPEED = 300; // px per second
+    const SPEED_START = 280; // px per second at spawn
+    const SPEED_RAMP = 55; // extra px per second gained every second alive
+    const SPEED_MAX = 1100; // px per second cap
+    const GRACE_S = 2; // seconds after spawn during which the snake cannot die
     const DOT = 5.1; // trail dot radius
     const HEAD_R = 6.6; // head radius
     const FOOD_R = 7.4; // food dot radius
+    const CURSOR_HIT = HEAD_R + 8; // px head-to-pointer distance that ends a run
     const HIT_PAD = 24; // px of neck ignored for self-collision
     const HIT = 11; // px head-to-trail distance that ends a run
     const DIE_MS = 520;
@@ -93,6 +97,8 @@
     let h = 0;
     let ink = "#18181b";
     let overPanel = false;
+    let startedAt = 0;
+    let pointerInside = false;
 
     try {
       best = Math.max(0, Math.floor(Number(localStorage.getItem(STORAGE_KEY)) || 0));
@@ -103,6 +109,16 @@
     const pad = (n: number) => String(n).padStart(2, "0");
     const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
     const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y);
+    // Shortest distance from point p to the segment a-b (so a fast head cannot
+    // tunnel past the pointer between two frames).
+    const distToSegment = (p: P, a: P, b: P) => {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len2 = dx * dx + dy * dy;
+      if (len2 === 0) return dist(p, a);
+      const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / len2, 0, 1);
+      return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+    };
     const supported = () => motionQuery.matches && pointerQuery.matches;
 
     if (ctx) {
@@ -176,6 +192,8 @@
           hasPointer = true;
         }
         if (!hasPointer) pointer = { ...head };
+        pointerInside = hasPointer;
+        startedAt = performance.now();
         spawnFood();
         button.setAttribute("aria-pressed", "true");
         button.setAttribute("aria-label", "Stop snake");
@@ -211,12 +229,15 @@
         if (i < path.length) path.length = i;
       };
 
-      const step = (dt: number) => {
+      const step = (dt: number, elapsed: number) => {
+        const prev = { ...head };
+        const speed = Math.min(SPEED_MAX, SPEED_START + SPEED_RAMP * elapsed);
+
         const dx = pointer.x - head.x;
         const dy = pointer.y - head.y;
         const d = Math.hypot(dx, dy);
         if (d > 0.001) {
-          const s = Math.min(d, SPEED * dt);
+          const s = Math.min(d, speed * dt);
           head = { x: head.x + (dx / d) * s, y: head.y + (dy / d) * s };
         }
         head.x = clamp(head.x, 12, w - 12);
@@ -232,6 +253,10 @@
           spawnFood();
         }
 
+        // Grace period: nothing can end the run in the first GRACE_S seconds.
+        if (elapsed < GRACE_S) return;
+
+        // Self collision.
         let total = 0;
         for (let i = 1; i < path.length; i++) {
           total += dist(path[i - 1]!, path[i]!);
@@ -240,6 +265,12 @@
             die();
             break;
           }
+        }
+        if (state !== "running") return;
+
+        // Touching the cursor.
+        if (hasPointer && pointerInside && distToSegment(pointer, prev, head) <= CURSOR_HIT) {
+          die();
         }
       };
 
@@ -284,7 +315,7 @@
         last = now;
 
         if (state === "running") {
-          step(dt);
+          step(dt, Math.max(0, (now - startedAt) / 1000));
         } else if (state === "dying") {
           dyingLeft -= dt * 1000;
           fading = Math.max(0, dyingLeft / DIE_MS);
@@ -309,9 +340,18 @@
         (event) => {
           pointer = { x: event.clientX, y: event.clientY };
           hasPointer = true;
+          pointerInside = true;
         },
         { passive: true },
       );
+
+      // A cursor that has left the window cannot end a run.
+      document.documentElement.addEventListener("pointerleave", () => {
+        pointerInside = false;
+      });
+      document.documentElement.addEventListener("pointerenter", () => {
+        pointerInside = true;
+      });
 
       document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && state !== "idle") stop(true);
