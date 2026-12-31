@@ -1,4 +1,5 @@
 ---
+import { getCollection } from "astro:content";
 import Base from "../layouts/Base.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import SectionLabel from "../components/SectionLabel.astro";
@@ -8,11 +9,6 @@ import Footer from "../components/Footer.astro";
 import Snake from "../components/Snake.astro";
 import Handle from "../components/Handle.astro";
 import { href } from "../lib/base";
-
-/* ---------------------------------------------------------------------------
-   TODO(content): the blog posts below are still look-dev placeholders.
-   Replace with real content as it exists; layout does not need to change.
-   --------------------------------------------------------------------------- */
 
 // The heading cycles through these in order and settles on the first one.
 const handles = ["@arjun", "@ItsNotArjun", "@azar_bazar", "@arjun-thakur"];
@@ -96,11 +92,16 @@ const projects: Project[] = [
   },
 ];
 
-const posts: Post[] = [
-  { title: "Post title goes here", date: "Dec 2026" },
-  { title: "Post title goes here", date: "Nov 2026" },
-  { title: "Post title goes here", date: "Oct 2026" },
-];
+// Blog posts come from src/content/blog (one markdown file per post).
+const posts: Post[] = (await getCollection("blog"))
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
+  .map((entry) => ({
+    title: entry.data.title,
+    date: new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" }).format(
+      entry.data.date,
+    ),
+    href: href(`/blog/${entry.id}/`),
+  }));
 
 const count = (n: number) => String(n).padStart(2, "0");
 ---

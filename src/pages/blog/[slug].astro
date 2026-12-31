@@ -1,0 +1,50 @@
+---
+import { getCollection, render, type CollectionEntry } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import ThemeToggle from "../../components/ThemeToggle.astro";
+import Footer from "../../components/Footer.astro";
+import { href } from "../../lib/base";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("blog");
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+interface Props {
+  post: CollectionEntry<"blog">;
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const date = new Intl.DateTimeFormat("en-US", { dateStyle: "long" }).format(post.data.date);
+---
+
+<Base title={`${post.data.title} — Arjun Thakur`} description={post.data.description}>
+  <ThemeToggle />
+  <div class="mx-auto w-full max-w-[1400px] px-5 pt-20 pb-24 sm:px-8 sm:pt-24 lg:px-14">
+    <main class="w-full max-w-page">
+      <p class="font-mono text-meta uppercase">
+        <a class="text-muted transition-colors duration-200 hover:text-ink" href={href("/blog/")}>
+          ← Blogs
+        </a>
+      </p>
+
+      <article class="mt-8">
+        <header class="mb-12">
+          <p class="font-mono text-meta uppercase text-muted">
+            <time datetime={post.data.date.toISOString()}>{date}</time>
+          </p>
+          <h1 class="mt-4 font-title text-[clamp(2rem,1.1rem+3.6vw,2.75rem)] leading-[1.08] font-semibold tracking-tight text-ink">
+            {post.data.title}
+          </h1>
+          <p class="mt-5 max-w-[62ch] text-body">{post.data.description}</p>
+        </header>
+        <div class="prose">
+          <Content />
+        </div>
+      </article>
+
+      <Footer />
+    </main>
+  </div>
+</Base>

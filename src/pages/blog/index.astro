@@ -1,0 +1,54 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import ThemeToggle from "../../components/ThemeToggle.astro";
+import Footer from "../../components/Footer.astro";
+import { href } from "../../lib/base";
+
+const posts = (await getCollection("blog")).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+);
+const dateLabel = (date: Date) =>
+  new Intl.DateTimeFormat("en-US", { dateStyle: "long" }).format(date);
+---
+
+<Base title="Blogs — Arjun Thakur" description="Writing by Arjun Thakur: notes on GPU systems, energy and tools.">
+  <ThemeToggle />
+  <div class="mx-auto w-full max-w-[1400px] px-5 pt-20 pb-24 sm:px-8 sm:pt-24 lg:px-14">
+    <main class="w-full max-w-page">
+      <p class="reveal font-mono text-meta uppercase">
+        <a class="text-muted transition-colors duration-200 hover:text-ink" href={href("/")}>← @arjun</a>
+      </p>
+      <h1 class="reveal mt-8 font-title text-display font-semibold text-ink">Blogs</h1>
+
+      <ul class="reveal mt-12 border-t border-rule" style="--reveal-delay: 1">
+        {
+          posts.map((post) => (
+            <li class="border-b border-rule">
+              <a class="group block py-5 no-underline" href={href(`/blog/${post.id}/`)}>
+                <div class="flex items-baseline justify-between gap-x-6">
+                  <h2 class="font-title text-xl font-medium tracking-tight text-ink transition-colors duration-200 group-hover:text-accent">
+                    {post.data.title}
+                  </h2>
+                  <time
+                    class="whitespace-nowrap font-mono text-meta uppercase text-muted"
+                    datetime={post.data.date.toISOString()}
+                  >
+                    {dateLabel(post.data.date)}
+                  </time>
+                </div>
+                <p class="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-muted">
+                  {post.data.description}
+                </p>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="reveal" style="--reveal-delay: 2">
+        <Footer />
+      </div>
+    </main>
+  </div>
+</Base>

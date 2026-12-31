@@ -30,8 +30,14 @@ src/
     Handle.astro                @arjun heading: ticker intro + click-to-cycle handles
   pages/
     index.astro                 the homepage — bio, socials, projects, posts
+    blog/
+      index.astro               /blog/ — list of posts
+      [slug].astro              /blog/<slug>/ — one post (rendered markdown)
     404.astro                   not-found page
-  styles/global.css             design tokens (tokens, type scale, hover motion)
+  content/
+    blog/*.md                   posts: frontmatter (title, description, date) + markdown
+  content.config.ts             blog collection schema (glob loader)
+  styles/global.css             design tokens (tokens, type scale, hover motion, .prose)
 public/
   favicon.svg
   dots-light.png              right-hand panel image, light theme (PNG, 1408x2816)
@@ -48,11 +54,29 @@ marker, a status (wip / shipped / archived) and a year. About 4 rows show at a
 time; the rest scrolls, with top/bottom fades driven by `data-*` attributes the
 component's script sets from scroll position.
 
-## Placeholder content
+## Blog
 
-The blog post rows in `src/pages/index.astro` are still placeholders, marked
-`TODO(content)`. Real content will move to `src/content/` (Astro content
-collections) later, so adding a post becomes a matter of dropping in a file.
+Posts are markdown files in `src/content/blog/` (Astro content collection,
+schema in `src/content.config.ts`); the file name becomes the URL slug.
+
+```md
+---
+title: "Post title"
+description: "One-line summary shown on the list and in meta tags"
+date: 2026-12-31
+---
+
+## First heading
+
+Body in markdown…
+```
+
+- `/blog/` lists every post, newest first; `/blog/<slug>/` renders one
+  (`src/pages/blog/[slug].astro`), with the markdown styled by `.prose` in
+  `global.css`.
+- The **Blogs** block on the homepage reads the same collection, so adding a
+  file is all it takes for a post to appear in both places.
+- Markdown starts at `##`: the page renders the post title as its own `h1`.
 
 ## Design notes
 
